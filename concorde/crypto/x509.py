@@ -6,8 +6,11 @@ from cryptography.hazmat.primitives import hashes, serialization
 import cryptography.hazmat.backends
 backend = cryptography.hazmat.backends.default_backend()
 
-def get_expiry(pem):
-    return x509.load_pem_x509_certificate(pem, backend).not_valid_after_utc
+def get_validity(pem):
+    # return the start and end of the validity period of the PEM encoded
+    # certificate
+    cert = x509.load_pem_x509_certificate(pem, backend)
+    return cert.not_valid_before_utc, cert.not_valid_after_utc
 
 def make_csr(key, names):
     builder = x509.CertificateSigningRequestBuilder()

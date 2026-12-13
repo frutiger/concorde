@@ -181,11 +181,15 @@ class Shaman:
             self._update_cert(name, certificate)
 
     def _is_cert_valid(self, name, domain, cert):
-        renewal = self._config['renewal']
-        time_left = x509.get_expiry(cert) - \
-                datetime.datetime.now(datetime.timezone.utc)
-        if time_left < datetime.timedelta(renewal):
-            self._log(f'{name}: cert will expire in {time_left}')
+        fraction = self._config.get('renewAtAgeFraction', 0.667)
+        if not 0 < fraction < 1:
+            raise Error(f'renewAtAgeFraction must be between 0 and 1, not '
+                        f'{fraction}')
+
+        not_before, not_after = x509.get_validity(cert)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if now - not_before >= fraction * (not_after - not_before):
+            self._log(f'{name}: cert will expire in {not_after - now}')
             return False
         return True
 

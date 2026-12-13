@@ -41,7 +41,6 @@ The minimal file should look something like this:
 ```json
 {
     "server": "https://acme-v02.api.letsencrypt.org/directory",
-    "renewal": 10,
     "authenticators": {
         "http-01": "prove-challenge"
     }
@@ -101,14 +100,18 @@ will do:
                     1. update the on-disk certificate if needed
         * `certificate_id` exists:
             1. fetch the certificate object for this order
-            1. check the certificate expiry date:
-                * if it will expire within `renewal` days:
+            1. check how far through its lifetime the certificate is:
+                * if it is at least `renewAtAgeFraction` of the way through:
                     1. delete the `certificate_id` property
                     1. repeat the entire step for this domain
                 * otherwise, update the on-disk certificate if needed
         * neither exist:
             1. create a new order object for this domain
             1. update the `order_id` key in this domain
+
+The optional `renewAtAgeFraction` controls when certificates are renewed, as
+the fraction of a certificate's lifetime that has passed.  It defaults to
+`0.667`, and must be between `0` and `1`.
 
 The optional `logThreshold` can control the logging level used.  It defaults to
 `20`, but can be set to `10` or lower for more verbose logging.
@@ -166,6 +169,12 @@ Domains can no longer have their own `authenticators`, and only the top-level
 `authenticators` are used.  An authenticator is given the domain being
 authorized, so move any handling specific to a domain into the top-level
 authenticator, and remove the domains' `authenticators`.
+
+### Migrating from pre-0.21 to 0.21
+
+`renewal`, the number of days before expiry at which certificates are renewed,
+is replaced by `renewAtAgeFraction`.  Remove `renewal`, which is no longer
+read, and set `renewAtAgeFraction` if its default doesn't suit you.
 
 ## Commandline tool
 
