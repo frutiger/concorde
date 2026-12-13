@@ -84,7 +84,7 @@ will do:
                     1. update the `order_id` key in this domain
                 * if it is `pending`:
                     1. for each `pending` `authorization` in the order:
-                        1. for each `challenge in the `authorization`:
+                        1. for each `challenge` in the `authorization`:
                             1. authorize the challenge using the account key
                             1. invoke the specified `authenticator` for this
                                domain (falling back to a configuration-wide
@@ -112,7 +112,7 @@ will do:
             1. create a new order object for this domain
             1. update the `order_id` key in this domain
 
-The optional `logThreshold` can control the logging level used. It defaults to
+The optional `logThreshold` can control the logging level used.  It defaults to
 `20`, but can be set to `10` or lower for more verbose logging.
 
 ### Authenticators
@@ -172,7 +172,7 @@ be done.
 The tool has built-in help, but an overview of its commands are listed below:
 
 ```
-concorde keys create <path>
+concorde key create <path>
 
 concorde unreg <key> <server> create
 concorde unreg <key> <server> status
