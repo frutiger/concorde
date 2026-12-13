@@ -2,7 +2,7 @@
 
 import argparse
 
-from ..crypto  import secp384r1
+from ..crypto  import keys
 from ..acme    import Client, Error
 from .commands import \
         key_create, \
@@ -21,7 +21,7 @@ class MakeClient(argparse.Action):
 class MakeKey(argparse.Action):
     def __call__(self, parser, namespace, values, option_string):
         with open(values, 'rb') as f:
-            setattr(namespace, self.dest, secp384r1.from_file(f))
+            setattr(namespace, self.dest, keys.from_file(f))
 
 class MakeIdentifiers(argparse.Action):
     def __call__(self, parser, namespace, values, option_string):
@@ -37,6 +37,10 @@ class MakeIdentifiers(argparse.Action):
 def parser_key_create_raw(ss_parsers):
     ss_parser = ss_parsers.add_parser('create', help='create key')
     ss_parser.set_defaults(ss_action=key_create, help=False)
+    ss_parser.add_argument('--type', choices=['P-384', 'ML-DSA-44'],
+                           default='P-384',
+                           help='ML-DSA-44 is only for domain keys, as '
+                                'account keys must be P-384')
     ss_parser.add_argument('path', metavar='<path>')
 
 def parser_unreg_create(ss_parsers):

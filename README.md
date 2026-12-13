@@ -16,10 +16,10 @@ are the `cryptography` and `requests` libraries.  `concorde` also completely
 defers authenticating authorization challenges to external programs.  This
 allows it to run without requiring any special privileges.
 
-`concorde` does not allow flexibility in choice of the signature algorithms
-used for account keys nor domain keys.  It also prefers PEM format for
-persisting these to disk.  This is intended to reduce the possibility of using
-poor algorithm choices.
+`concorde` allows little flexibility in the choice of signature algorithms:
+account keys are always P-384, and domain keys are either P-384 or ML-DSA-44.
+It also prefers PEM format for persisting these to disk.  This is intended to
+reduce the possibility of using poor algorithm choices.
 
 ## Shaman
 
@@ -71,7 +71,8 @@ will do:
        finalizing orders and no domain private key is used.  This allows
        signing certificates for keys that `shaman` never sees, such as one
        generated on a router (and of whatever algorithm it chose).  If it
-       doesn't exist, look for a `key` property.  If that doesn't exist:
+       doesn't exist, look for a `key` property, which refers to a P-384 or
+       ML-DSA-44 domain private key.  If that doesn't exist:
         1. generate a new SECP384R1 domain private key
         1. write that key to disk
         1. create a `key` property that refers to the location from the
@@ -198,7 +199,7 @@ be done.
 The tool has built-in help, but an overview of its commands are listed below:
 
 ```
-concorde key create <path>
+concorde key create [--type P-384|ML-DSA-44] <path>
 
 concorde profiles <server>
 

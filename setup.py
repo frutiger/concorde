@@ -1,7 +1,7 @@
 from setuptools import setup
 
 setup(name='concorde',
-      version='0.22.0',
+      version='0.23.0',
       description='ACME client library, cli tool, and automation tool',
       url='https://github.com/frutiger/concorde',
       author='Masud Rahman',
@@ -14,7 +14,7 @@ setup(name='concorde',
           'concorde.shaman',
       ],
       install_requires=[
-          'cryptography>=42',
+          'cryptography>=49',
           'requests',
       ],
       entry_points={

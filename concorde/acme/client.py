@@ -4,8 +4,9 @@ import json
 import time
 
 import requests
+from cryptography.hazmat.primitives.asymmetric import ec, mldsa
 
-from ..crypto import x509
+from ..crypto import mldsa44, secp384r1, x509
 from .        import operations
 
 class Error(Exception):
@@ -166,8 +167,16 @@ class Client:
 
     @_needs_account_id
     def finalize_order(self, order_id, key, names):
-        return self.finalize_order_with_csr(order_id,
-                                            x509.make_csr(key, names))
+        builder = x509.prepare_csr(names)
+        if isinstance(key, ec.EllipticCurvePrivateKey):
+            if not isinstance(key.curve, ec.SECP384R1):
+                raise Error(f'Unsupported curve type: {key.curve.name}')
+            csr = secp384r1.sign_csr(key, builder)
+        elif isinstance(key, mldsa.MLDSA44PrivateKey):
+            csr = mldsa44.sign_csr(key, builder)
+        else:
+            raise Error('Unsupported key type: ' + str(type(key)))
+        return self.finalize_order_with_csr(order_id, x509.to_bytes(csr))
 
     @_needs_account_id
     def finalize_order_with_csr(self, order_id, csr):

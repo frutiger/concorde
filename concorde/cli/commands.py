@@ -3,7 +3,7 @@
 import json
 import sys
 
-from ..crypto import secp384r1
+from ..crypto import keys, mldsa44, secp384r1
 
 def print_object(type, id, object):
     print(f'{type}: {id}')
@@ -11,9 +11,12 @@ def print_object(type, id, object):
     print()
 
 def key_create(args) -> None:
-    key = secp384r1.make_key()
-    with open(args.path, 'wb', opener=secp384r1.key_opener) as f:
-        secp384r1.to_file(key, f)
+    if args.type == 'ML-DSA-44':
+        key = mldsa44.make_key()
+    else:
+        key = secp384r1.make_key()
+    with open(args.path, 'wb', opener=keys.opener) as f:
+        keys.to_file(key, f)
 
 def profiles_list(args):
     for name, url in sorted(args.client.get_profiles().items()):

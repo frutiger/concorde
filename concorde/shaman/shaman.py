@@ -7,7 +7,7 @@ import logging.handlers
 import os
 import subprocess
 
-from ..crypto import secp384r1, x509
+from ..crypto import keys, secp384r1, x509
 from ..acme   import Client, Error, ServerError
 
 formatter = logging.Formatter('%(levelname)s %(message)s')
@@ -35,13 +35,13 @@ class Shaman:
     def _get_or_make_key(self, config, name):
         if 'key' in config:
             with open(config['key'], 'rb') as f:
-                key = secp384r1.from_file(f)
+                key = keys.from_file(f)
         else:
             key = secp384r1.make_key()
 
             path = name + '.key.priv.pem'
-            with open(path, 'wb', opener=secp384r1.key_opener) as f:
-                secp384r1.to_file(key, f)
+            with open(path, 'wb', opener=keys.opener) as f:
+                keys.to_file(key, f)
             config['key'] = path
             self._write_config()
         return key
