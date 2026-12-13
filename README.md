@@ -29,11 +29,11 @@ certificates up to date.
 Usage:
 
 ```sh
-$ shaman [<profile>]
+$ shaman [<directory>]
 ```
 
-If `<profile>` is not specified, `shaman`, defaults to the current directory.
-All configuration is read from a file `shaman.json` in the profile directory.
+If `<directory>` is not specified, `shaman`, defaults to the current directory.
+All configuration is read from a file `shaman.json` in that directory.
 `shaman` will update this file as necessary.
 
 The minimal file should look something like this:

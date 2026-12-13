@@ -1,4 +1,4 @@
-# shaman.profile
+# shaman.shaman
 
 import datetime
 import json
@@ -18,7 +18,7 @@ logging.getLogger().addHandler(outHandler)
 
 logger = logging.getLogger(__name__)
 
-class Profile:
+class Shaman:
     def __init__(self):
         self._filename = 'shaman.json'
         with open(self._filename) as f:
