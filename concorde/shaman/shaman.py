@@ -165,8 +165,9 @@ class Shaman:
         elif order['status'] == 'ready':
             self._log(f'{name}: finalizing order')
             if csr == None:
-                csr = x509.make_csr(key, [name])
-            self._client.finalize_order_with_csr(order_id, csr)
+                self._client.finalize_order(order_id, key, [name])
+            else:
+                self._client.finalize_order_with_csr(order_id, csr)
         elif order['status'] == 'valid':
             certificate_id = order['certificate']
             self._log(f'{name}: got certificate {certificate_id}')
