@@ -81,7 +81,7 @@ class Shaman:
         order_id, order = self._client.new_order([{
             'type':   'dns',
             'value':  name,
-        }])
+        }], self._config['profile'])
         domain['order_id'] = order_id
         self._write_config()
         self._log(f'{name}: created order {order_id}')
@@ -231,6 +231,9 @@ class Shaman:
     def run(self):
         try:
             self._make_client()
+            # checked on every run, not just when ordering, so that a missing
+            # or withdrawn profile is reported before any renewal is due
+            self._client.check_profile(self._config.get('profile'))
             self._check_or_add_account()
             self._check_domains()
         except Error as e:

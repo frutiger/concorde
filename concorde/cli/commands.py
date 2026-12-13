@@ -15,6 +15,10 @@ def key_create(args) -> None:
     with open(args.path, 'wb', opener=secp384r1.key_opener) as f:
         secp384r1.to_file(key, f)
 
+def profiles_list(args):
+    for name, url in sorted(args.client.get_profiles().items()):
+        print(f'{name}: {url}')
+
 def acct_create(args):
     account_id, account = args.client.new_account(args.contacts)
     print_object('Account', account_id, account)
@@ -28,7 +32,7 @@ def acct_status(args):
     print_object('Account', account_id, account)
 
 def order_create(args):
-    order_id, order = args.client.new_order(args.identifiers)
+    order_id, order = args.client.new_order(args.identifiers, args.profile)
     print_object('Order', order_id, order)
 
 def order_status(args):

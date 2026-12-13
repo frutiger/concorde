@@ -41,6 +41,7 @@ The minimal file should look something like this:
 ```json
 {
     "server": "https://acme-v02.api.letsencrypt.org/directory",
+    "profile": "classic",
     "authenticators": {
         "http-01": "prove-challenge"
     }
@@ -109,6 +110,11 @@ will do:
             1. create a new order object for this domain
             1. update the `order_id` key in this domain
 
+The `profile` is the ACME profile that new orders request.  It must be one
+that the `server` offers in its directory, which `concorde profiles <server>`
+lists.  `shaman` checks this on every run, and lists the profiles on offer if
+it isn't.
+
 The optional `renewAtAgeFraction` controls when certificates are renewed, as
 the fraction of a certificate's lifetime that has passed.  It defaults to
 `0.667`, and must be between `0` and `1`.
@@ -176,6 +182,12 @@ authenticator, and remove the domains' `authenticators`.
 is replaced by `renewAtAgeFraction`.  Remove `renewal`, which is no longer
 read, and set `renewAtAgeFraction` if its default doesn't suit you.
 
+### Migrating from pre-0.22 to 0.22
+
+`profile` is now required.  Add one that the `server` offers, which
+`concorde profiles <server>` lists; servers that don't offer profiles can no
+longer be used.
+
 ## Commandline tool
 
 The commandline tool is purposefully a stateless and tedious tool to use,
@@ -188,13 +200,15 @@ The tool has built-in help, but an overview of its commands are listed below:
 ```
 concorde key create <path>
 
+concorde profiles <server>
+
 concorde unreg <key> <server> create
 concorde unreg <key> <server> status
 
 concorde reg <key> <account id> <server> acct status
 concorde reg <key> <account id> <server> acct update
 
-concorde reg <key> <account id> <server> order create <type>|<value> [<type>|value>...]
+concorde reg <key> <account id> <server> order create <profile> <type>|<value> [<type>|value>...]
 concorde reg <key> <account id> <server> order status <order_id>
 concorde reg <key> <account id> <server> order get-authz <order_id> <index>
 concorde reg <key> <account id> <server> order finalize <order_id> <key> <value> [<value>...]

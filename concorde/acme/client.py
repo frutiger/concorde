@@ -142,10 +142,24 @@ class Client:
 
         return account.json()
 
+    def get_profiles(self):
+        profiles = self._directory.get('meta', {}).get('profiles', {})
+        if not profiles:
+            raise Error('The server does not offer profiles')
+        return profiles
+
+    def check_profile(self, profile):
+        profiles = self.get_profiles()
+        if profile not in profiles:
+            raise Error(f'Profile must be one of '
+                        f'{", ".join(sorted(profiles))}, not {profile}')
+
     @_needs_account_id
-    def new_order(self, identifiers):
+    def new_order(self, identifiers, profile):
+        self.check_profile(profile)
         order = self._post('newOrder', {
             'identifiers': identifiers,
+            'profile':     profile,
         })
 
         return order.headers['Location'], order.json()

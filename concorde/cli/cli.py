@@ -6,6 +6,7 @@ from ..crypto  import secp384r1
 from ..acme    import Client, Error
 from .commands import \
         key_create, \
+        profiles_list, \
         acct_create,  acct_status,  acct_update, \
         order_create, order_status, order_authz, order_finalize, order_get_cert, \
         challenge_status, challenge_authorize, challenge_validate
@@ -62,6 +63,7 @@ def parser_reg_acct_update(sss_parsers):
 def parser_reg_order_create(sss_parsers):
     sss_parser = sss_parsers.add_parser('create', help='create order')
     sss_parser.set_defaults(sss_action=order_create)
+    sss_parser.add_argument('profile', metavar='<profile>')
     sss_parser.add_argument('identifiers', metavar='<type>|<value>',
                               action=MakeIdentifiers, nargs='+')
 
@@ -140,6 +142,12 @@ def parser_key(s_parsers):
     ss_parsers.required = True
     parser_key_create_raw(ss_parsers)
 
+def parser_profiles(s_parsers):
+    s_parser = s_parsers.add_parser('profiles',
+                                    help='list the profiles a server offers')
+    s_parser.set_defaults(s_action=profiles_list)
+    s_parser.add_argument('client', metavar='<server>', action=MakeClient)
+
 def parser_unreg(s_parsers):
     s_parser = s_parsers.add_parser('unreg', help='actions without an account')
     s_parser.add_argument('key', metavar='<key path>', action=MakeKey)
@@ -168,6 +176,7 @@ def make_parser(name):
     s_parsers = parser.add_subparsers(metavar='<subcommand>')
     s_parsers.required = True
     parser_key(s_parsers)
+    parser_profiles(s_parsers)
     parser_unreg(s_parsers)
     parser_reg(s_parsers)
 
