@@ -17,7 +17,7 @@ def make_csr(key, names):
     builder = builder.add_extension(x509.SubjectAlternativeName(
         [x509.DNSName(name) for name in names]
     ), critical=True)
-    csr = builder.sign(key, hashes.SHA256(), backend)
+    csr = builder.sign(key, hashes.SHA384(), backend)
     return csr.public_bytes(serialization.Encoding.DER)
 
 def load_csr(pem):
