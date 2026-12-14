@@ -118,8 +118,7 @@ class Shaman:
             raise RuntimeError('Failed to find authenticator for ' + name +
                                ' needed: ' + types)
 
-    def _update_cert(self, name, certificate):
-        path = name + '.cert.pub.pem'
+    def _update_cert(self, name, path, certificate):
         needs_write = True
         if os.path.exists(path):
             with open(path, 'rb') as f:
@@ -128,9 +127,30 @@ class Shaman:
                 needs_write = False
 
         if needs_write:
-            self._log(f'{name}: updating certificate')
+            self._log(f'{name}: updating {path}')
             with open(path, 'wb') as f:
                 f.write(certificate)
+
+    def _update_landmark_cert(self, name, alternates):
+        # the landmark-relative certificate is optional and only available
+        # some time after issuance, so failing to get it is not an error
+        if not alternates:
+            return
+
+        try:
+            certificate, _ = self._client.get_certificate(alternates[0])
+        except Error as e:
+            self._log(f'{name}: failed to get landmark certificate: '
+                      f'{e.args[0]}', logging.WARNING)
+            return
+
+        if certificate == None:
+            self._log(f'{name}: landmark certificate is not yet available')
+            return
+
+        self._update_cert(name,
+                          name + '.landmark.cert.pub.pem',
+                          certificate.encode('ascii'))
 
     def _check_order(self, name, domain, key, csr):
         order_id = domain['order_id']
@@ -178,7 +198,7 @@ class Shaman:
             certificate = self._client.get_order_certificate(order_id)
             certificate = certificate.encode('ascii')
 
-            self._update_cert(name, certificate)
+            self._update_cert(name, name + '.cert.pub.pem', certificate)
 
     def _is_cert_valid(self, name, domain, cert):
         fraction = self._config.get('renewAtAgeFraction', 0.667)
@@ -205,14 +225,16 @@ class Shaman:
             self._check_order(name, domain, key, csr)
         elif 'certificate_id' in domain:
             certificate_id = domain['certificate_id']
-            certificate, _ = self._client.get_certificate(certificate_id)
+            certificate, alternates = self._client.get_certificate(
+                                                                certificate_id)
             if certificate == None:
                 raise Error(f'certificate {certificate_id} is not yet '
                             f'available')
             certificate = certificate.encode('ascii')
 
             if self._is_cert_valid(name, domain, certificate):
-                self._update_cert(name, certificate)
+                self._update_cert(name, name + '.cert.pub.pem', certificate)
+                self._update_landmark_cert(name, alternates)
             else:
                 del domain['certificate_id']
                 self._write_config()

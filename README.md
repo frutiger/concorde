@@ -24,7 +24,10 @@ reduce the possibility of using poor algorithm choices.
 ## Shaman
 
 `shaman` is designed to be a tool that is safe to run repeatedly to keep your
-certificates up to date.
+certificates up to date.  Run it hourly, for example from `cron`: each run
+takes an order one step further, orders can expire within hours, and
+landmark-relative certificates only become available some time after
+issuance.
 
 Usage:
 
@@ -106,7 +109,11 @@ will do:
                 * if it is at least `renewAtAgeFraction` of the way through:
                     1. delete the `certificate_id` property
                     1. repeat the entire step for this domain
-                * otherwise, update the on-disk certificate if needed
+                * otherwise:
+                    1. update the on-disk certificate if needed
+                    1. if the CA offers an optional landmark-relative
+                       certificate, fetch it and update the on-disk landmark
+                       certificate if needed
         * neither exist:
             1. create a new order object for this domain
             1. update the `order_id` key in this domain
@@ -116,6 +123,13 @@ The on-disk certificate for each domain is the certificate chain in
 `CERTIFICATE PROPERTIES` block giving the chain's trust anchor IDs, for TLS
 servers that negotiate trust anchors; OpenSSL-based servers such as nginx skip
 it.
+
+For Merkle Tree certificates, the CA also offers a smaller landmark-relative
+certificate some time after issuance, which is kept in
+`<domain>.landmark.cert.pub.pem`.  Only clients with up-to-date landmarks
+accept it, so only a TLS server that negotiates trust anchors should load it,
+and only alongside `<domain>.cert.pub.pem`.  Until it is available, or if
+fetching it fails, `shaman` logs this and tries again on its next run.
 
 The `profile` is the ACME profile that new orders request.  It must be one
 that the `server` offers in its directory, which `concorde profiles <server>`
