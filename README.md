@@ -86,10 +86,8 @@ will do:
                     1. for each `pending` `authorization` in the order:
                         1. for each `challenge` in the `authorization`:
                             1. authorize the challenge using the account key
-                            1. invoke the specified `authenticator` for this
-                               domain (falling back to a configuration-wide
-                               `authenticator` if a domain-specific
-                               `authenticator` is not found)
+                            1. invoke the specified `authenticator` for the
+                               challenge's type
                             1. validate the challenge
                         1. fail if none of the challenges can be satisfied with
                            the specified `authenticators`
@@ -161,6 +159,13 @@ echo $key_authorization > /mnt/acme-challenge/$token
 
 `shaman` logs its actions to '/dev/log' using the 'syslog' protocol as well as
 to standard out.
+
+### Migrating from pre-0.19 to 0.19
+
+Domains can no longer have their own `authenticators`, and only the top-level
+`authenticators` are used.  An authenticator is given the domain being
+authorized, so move any handling specific to a domain into the top-level
+authenticator, and remove the domains' `authenticators`.
 
 ## Commandline tool
 

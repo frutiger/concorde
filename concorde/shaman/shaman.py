@@ -88,19 +88,14 @@ class Shaman:
 
         return order_id, order
 
-    def _respond_challenges(self,
-                            name,
-                            challenges,
-                            authenticators,
-                            fallback_authenticators):
+    def _respond_challenges(self, name, challenges):
+        authenticators = self._config.get('authenticators', {})
         for challenge in challenges:
             if challenge['status'] != 'pending':
                 continue
 
             chal_type = challenge['type']
             authenticator = authenticators.get(chal_type, None)
-            if authenticator == None:
-                authenticator = fallback_authenticators.get(chal_type, None)
             if authenticator == None:
                 continue
 
@@ -163,11 +158,7 @@ class Shaman:
                 # TBD: handle other 'authz' states?
                 if authz['status'] == 'pending':
                     self._log(f'{name}: authorizing {authz_id}')
-                    self._respond_challenges(
-                                        name,
-                                        authz['challenges'],
-                                        domain.get('authenticators', {}),
-                                        self._config.get('authenticators', {}))
+                    self._respond_challenges(name, authz['challenges'])
                     # poll for the order status next time
                     # TBD: should we poll immediately?
                     return
