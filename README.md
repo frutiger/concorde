@@ -44,7 +44,12 @@ The minimal file should look something like this:
 ```json
 {
     "server": "https://acme-v02.api.letsencrypt.org/directory",
-    "profile": "classic",
+    "certificateOptions": {
+        "classic": {
+            "profile": "classic",
+            "keyType": "P-384"
+        }
+    },
     "authenticators": {
         "http-01": "prove-challenge"
     }
@@ -67,25 +72,26 @@ will do:
     1. create a new account on the specified `server` with the account key
     1. create an `account_id` property that refers to the location of the
        account created in the previous step
-1. for each entry in the `domain` block:
-    1. look for a `csr` property.  If it exists, it refers to a PEM encoded
+1. for each entry in the `domains` block, and each slot in
+   `certificateOptions`, using the slot's subdirectory and its entry within
+   the domain's entry (such as `"classic": {}`):
+    1. look for `<slot>/<domain>.csr.pem`.  If it exists, it is a PEM encoded
        certificate signing request whose names (common name and DNS subject
        alternative names) must be exactly this domain; it is used as-is when
        finalizing orders and no domain private key is used.  This allows
        signing certificates for keys that `shaman` never sees, such as one
        generated on a router (and of whatever algorithm it chose).  If it
-       doesn't exist, look for a `key` property, which refers to a P-384 or
-       ML-DSA-44 domain private key.  If that doesn't exist:
-        1. generate a new SECP384R1 domain private key
-        1. write that key to disk
-        1. create a `key` property that refers to the location from the
-           previous step
-    1. look for either an `order_id` or a `certificate_id` key.  If:
+       doesn't exist, look for `<slot>/<domain>.key.priv.pem`, which must be a
+       domain private key of the slot's `keyType`.  If that doesn't exist:
+        1. generate a new domain private key of that `keyType`
+        1. write that key to `<slot>/<domain>.key.priv.pem`
+    1. look for either an `order_id` or a `certificate_id` key in the slot's
+       entry.  If:
         * `order_id` exists:
             1. get the corresponding order object, and check its `status`:
                 * if the order object is not found or its status is `invalid`:
-                    1. create a new order object for this domain
-                    1. update the `order_id` key in this domain
+                    1. create a new order object with the slot's `profile`
+                    1. update the `order_id` key in the slot's entry
                 * if it is `pending`:
                     1. for each `pending` `authorization` in the order:
                         1. for each `challenge` in the `authorization`:
@@ -96,45 +102,62 @@ will do:
                         1. fail if none of the challenges can be satisfied with
                            the specified `authenticators`
                 * if it is `ready`:
-                    1. finalize the order with the domain's CSR (either its
-                       `csr` property or one generated from its `key`)
+                    1. finalize the order with the slot's CSR (either its
+                       CSR file or one generated from its key)
                 * if it is `valid`:
                     1. fetch the certificate object for this order
-                    1. update the `certificate_id` key for this domain
-                    1. remove the `order_id` key for this domain
+                    1. update the `certificate_id` key in the slot's entry
+                    1. remove the `order_id` key from the slot's entry
                     1. update the on-disk certificate if needed
         * `certificate_id` exists:
             1. fetch the certificate object for this order
             1. check how far through its lifetime the certificate is:
                 * if it is at least `renewAtAgeFraction` of the way through:
                     1. delete the `certificate_id` property
-                    1. repeat the entire step for this domain
+                    1. repeat the entire step for this slot
                 * otherwise:
                     1. update the on-disk certificate if needed
                     1. if the CA offers an optional landmark-relative
                        certificate, fetch it and update the on-disk landmark
                        certificate if needed
         * neither exist:
-            1. create a new order object for this domain
-            1. update the `order_id` key in this domain
+            1. create a new order object with the slot's `profile`
+            1. update the `order_id` key in the slot's entry
 
-The on-disk certificate for each domain is the certificate chain in
-`<domain>.cert.pub.pem`.  If the CA provides them, the file starts with a
-`CERTIFICATE PROPERTIES` block giving the chain's trust anchor IDs, for TLS
-servers that negotiate trust anchors; OpenSSL-based servers such as nginx skip
-it.
+The on-disk certificate for each domain and slot is the certificate chain in
+`<slot>/<domain>.cert.pub.pem`.  If the CA provides them, the file starts
+with a `CERTIFICATE PROPERTIES` block giving the chain's trust anchor IDs, for
+TLS servers that negotiate trust anchors; OpenSSL-based servers such as nginx
+skip it.
 
 For Merkle Tree certificates, the CA also offers a smaller landmark-relative
 certificate some time after issuance, which is kept in
-`<domain>.landmark.cert.pub.pem`.  Only clients with up-to-date landmarks
-accept it, so only a TLS server that negotiates trust anchors should load it,
-and only alongside `<domain>.cert.pub.pem`.  Until it is available, or if
-fetching it fails, `shaman` logs this and tries again on its next run.
+`<slot>/<domain>.landmark.cert.pub.pem`.  Only clients with up-to-date
+landmarks accept it, so only a TLS server that negotiates trust anchors should
+load it, and only alongside `<slot>/<domain>.cert.pub.pem`.  Until it is
+available, or if fetching it fails, `shaman` logs this and tries again on its
+next run.
 
-The `profile` is the ACME profile that new orders request.  It must be one
-that the `server` offers in its directory, which `concorde profiles <server>`
-lists.  `shaman` checks this on every run, and lists the profiles on offer if
-it isn't.
+`certificateOptions` names the slots of certificates that `shaman` keeps for
+every domain.  Each slot's name is also the subdirectory for its keys, CSRs and
+certificates, so it must be a plain directory name, and both of its properties
+are required:
+
+* `profile` is the ACME profile that the slot's orders request.  It must be
+  one that the `server` offers in its directory, which
+  `concorde profiles <server>` lists.
+* `keyType` is the type of the slot's domain keys, `P-384` or `ML-DSA-44`,
+  which the `profile` must accept.  A slot's CSR file is used as-is, so its
+  key must suit the `profile` too.
+
+`shaman` keeps a certificate from each slot for every domain, and checks the
+slots on every run, as well as that each existing key is of its slot's
+`keyType`.
+
+Changing a slot's `profile` takes effect when its certificates are next
+renewed.  To change its `keyType`, add a new slot instead, and remove the old
+one once your TLS server no longer uses its files.  Removing a slot stops
+`shaman` renewing its certificates, but leaves its files and state alone.
 
 The optional `renewAtAgeFraction` controls when certificates are renewed, as
 the fraction of a certificate's lifetime that has passed.  It defaults to
@@ -208,6 +231,29 @@ read, and set `renewAtAgeFraction` if its default doesn't suit you.
 `profile` is now required.  Add one that the `server` offers, which
 `concorde profiles <server>` lists; servers that don't offer profiles can no
 longer be used.
+
+### Migrating from pre-0.26 to 0.26
+
+The top-level `profile`, and each domain's `key`, `csr`, `order_id` and
+`certificate_id`, are replaced by the slots in `certificateOptions`, which keep
+their files in subdirectories.  To keep getting the same certificates, migrate
+to a single slot, named `classic` here, by leaving `shaman.json` and the
+account key where they are, and:
+
+1. creating the `classic` subdirectory
+1. moving each domain's key to `classic/<domain>.key.priv.pem`, its
+   certificate to `classic/<domain>.cert.pub.pem`, and its CSR, if it has one,
+   to `classic/<domain>.csr.pem`
+1. in `shaman.json`:
+    1. replacing `profile` with a `certificateOptions` entry for `classic`,
+       with the same `profile` and the `keyType` of the existing keys
+    1. moving each domain's `order_id` or `certificate_id` into a `classic`
+       entry, such as `"example.com": {"classic": {"certificate_id": ...}}`
+    1. removing each domain's `key` and `csr`
+1. pointing your TLS server at the keys and certificates in `classic`
+
+`shaman` reports an error for any domain that still has its own `key`, `csr`,
+`order_id` or `certificate_id`, and leaves it alone.
 
 ## Commandline tool
 
