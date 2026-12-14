@@ -65,12 +65,14 @@ class Client:
         data = operations.sign(self._key, header, payload)
         return json.dumps(data).encode('ascii')
 
-    def _post(self, resource, payload=None, num_retries=5):
+    def _post(self, resource, payload=None, num_retries=5, headers=None):
         if self._nonce == None:
             self._nonce = self._get_nonce()
 
         url      = self._directory.get(resource, resource)
-        response = self._session.post(url, self._sign_payload(url, payload))
+        response = self._session.post(url,
+                                      self._sign_payload(url, payload),
+                                      headers=headers)
 
         self._nonce = response.headers.get('Replay-Nonce')
 
@@ -83,7 +85,7 @@ class Client:
             retry_after = float(response.headers['Retry-After'])
             print(f'Scheduling {resource} after {retry_after}s')
             time.sleep(retry_after)
-            return self._post(resource, payload, num_retries - 1)
+            return self._post(resource, payload, num_retries - 1, headers)
 
         try:
             detail = response.json()['detail']
@@ -187,10 +189,28 @@ class Client:
         return order.json()
 
     @_needs_account_id
+    def get_certificate(self, certificate_id):
+        # return the certificate chain, or 'None' if it is not available yet,
+        # and the URLs of any optional alternate chains
+        response = self._post(certificate_id, headers={
+            'Accept': 'application/pem-certificate-chain-with-properties, '
+                      'application/pem-certificate-chain;q=0.9',
+        })
+        links = requests.utils.parse_header_links(
+                                            response.headers.get('Link', ''))
+        alternates = [link['url'] for link in links
+                      if link.get('rel') == 'acme-optional-alternate']
+        if response.status_code == 202:
+            return None, alternates
+        return response.text, alternates
+
+    @_needs_account_id
     def get_order_certificate(self, order_id):
         certificate_id = self._post(order_id).json()['certificate']
-        certificate    = self._post(certificate_id)
-        return certificate.text
+        certificate, _ = self.get_certificate(certificate_id)
+        if certificate == None:
+            raise Error(f'Certificate {certificate_id} is not yet available')
+        return certificate
 
     @_needs_account_id
     def authorize_challenge(self, challenge_id):

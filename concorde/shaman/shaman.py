@@ -204,7 +204,11 @@ class Shaman:
         if 'order_id' in domain:
             self._check_order(name, domain, key, csr)
         elif 'certificate_id' in domain:
-            certificate = self._client.get(domain['certificate_id'])
+            certificate_id = domain['certificate_id']
+            certificate, _ = self._client.get_certificate(certificate_id)
+            if certificate == None:
+                raise Error(f'certificate {certificate_id} is not yet '
+                            f'available')
             certificate = certificate.encode('ascii')
 
             if self._is_cert_valid(name, domain, certificate):

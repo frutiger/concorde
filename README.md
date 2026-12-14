@@ -111,6 +111,12 @@ will do:
             1. create a new order object for this domain
             1. update the `order_id` key in this domain
 
+The on-disk certificate for each domain is the certificate chain in
+`<domain>.cert.pub.pem`.  If the CA provides them, the file starts with a
+`CERTIFICATE PROPERTIES` block giving the chain's trust anchor IDs, for TLS
+servers that negotiate trust anchors; OpenSSL-based servers such as nginx skip
+it.
+
 The `profile` is the ACME profile that new orders request.  It must be one
 that the `server` offers in its directory, which `concorde profiles <server>`
 lists.  `shaman` checks this on every run, and lists the profiles on offer if
